@@ -1,0 +1,451 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: LeoneMC Gem Tracker API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: roster
+    description: LeoneMC creator roster management
+  - name: stats
+    description: Gem calculation stats and summaries
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /roster:
+    get:
+      operationId: listRoster
+      tags: [roster]
+      summary: List all roster members
+      responses:
+        "200":
+          description: List of roster members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RosterListResponse"
+    post:
+      operationId: addRosterMember
+      tags: [roster]
+      summary: Add a creator to the roster
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddRosterMemberBody"
+      responses:
+        "201":
+          description: Member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RosterMember"
+        "409":
+          description: Member already exists
+
+  /roster/{id}:
+    delete:
+      operationId: removeRosterMember
+      tags: [roster]
+      summary: Remove a creator from the roster
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Member removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+        "404":
+          description: Not found
+
+  /roster/check:
+    post:
+      operationId: checkRosterVideos
+      tags: [roster]
+      summary: Scan roster channels for LeoneMC videos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckRosterBody"
+      responses:
+        "200":
+          description: Check results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RosterCheckResponse"
+
+  /stats/clips:
+    post:
+      operationId: calculateClipStats
+      tags: [stats]
+      summary: Calculate gem earnings for clips/short videos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClipStatsBody"
+      responses:
+        "200":
+          description: Clip stats and gem calculations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClipStatsResponse"
+
+  /stats/stream:
+    post:
+      operationId: calculateStreamStats
+      tags: [stats]
+      summary: Calculate gem earnings for a stream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StreamStatsBody"
+      responses:
+        "200":
+          description: Stream stats and gem calculation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamStatsResponse"
+
+  /stats/longvideo:
+    post:
+      operationId: calculateLongVideoStats
+      tags: [stats]
+      summary: Calculate gem earnings for a long YouTube video
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LongVideoStatsBody"
+      responses:
+        "200":
+          description: Long video stats and gem calculation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LongVideoStatsResponse"
+
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Get overall gem calculation summary
+      responses:
+        "200":
+          description: Summary of gem earnings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    RosterMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        channelId:
+          type: string
+        channelName:
+          type: string
+        channelUrl:
+          type: string
+        addedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - channelId
+        - channelName
+        - channelUrl
+        - addedAt
+
+    RosterListResponse:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/RosterMember"
+        total:
+          type: integer
+      required:
+        - members
+        - total
+
+    AddRosterMemberBody:
+      type: object
+      properties:
+        channelUrl:
+          type: string
+        channelName:
+          type: string
+      required:
+        - channelUrl
+
+    DeleteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+        - message
+
+    CheckRosterBody:
+      type: object
+      properties:
+        fromDate:
+          type: string
+          description: Filter videos from this date (YYYY-MM-DD)
+      required: []
+
+    VideoResult:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        views:
+          type: integer
+        gems:
+          type: integer
+        publishedAt:
+          type: string
+        platform:
+          type: string
+      required:
+        - title
+        - url
+        - views
+        - gems
+        - publishedAt
+        - platform
+
+    CreatorCheckResult:
+      type: object
+      properties:
+        channelName:
+          type: string
+        channelUrl:
+          type: string
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoResult"
+        totalGems:
+          type: integer
+        videoCount:
+          type: integer
+      required:
+        - channelName
+        - channelUrl
+        - videos
+        - totalGems
+        - videoCount
+
+    RosterCheckResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreatorCheckResult"
+        globalTotalGems:
+          type: integer
+        checkedAt:
+          type: string
+          format: date-time
+      required:
+        - results
+        - globalTotalGems
+        - checkedAt
+
+    ClipVideoInput:
+      type: object
+      properties:
+        url:
+          type: string
+        title:
+          type: string
+        views:
+          type: integer
+      required:
+        - url
+        - views
+
+    ClipStatsBody:
+      type: object
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClipVideoInput"
+        fromDate:
+          type: string
+      required:
+        - videos
+
+    ClipVideoResult:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        views:
+          type: integer
+        gems:
+          type: integer
+        platform:
+          type: string
+      required:
+        - title
+        - url
+        - views
+        - gems
+        - platform
+
+    ClipStatsResponse:
+      type: object
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClipVideoResult"
+        totalGems:
+          type: integer
+      required:
+        - videos
+        - totalGems
+
+    StreamStatsBody:
+      type: object
+      properties:
+        url:
+          type: string
+        avgViewers:
+          type: integer
+        durationMinutes:
+          type: integer
+          description: Manual duration in minutes (for Twitch/TikTok)
+      required:
+        - url
+        - avgViewers
+
+    StreamStatsResponse:
+      type: object
+      properties:
+        platform:
+          type: string
+        url:
+          type: string
+        durationMinutes:
+          type: integer
+        avgViewers:
+          type: integer
+        gems:
+          type: integer
+        eligible:
+          type: boolean
+        reason:
+          type: string
+      required:
+        - platform
+        - url
+        - durationMinutes
+        - avgViewers
+        - gems
+        - eligible
+
+    LongVideoStatsBody:
+      type: object
+      properties:
+        url:
+          type: string
+        fromDate:
+          type: string
+      required:
+        - url
+
+    LongVideoStatsResponse:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        views:
+          type: integer
+        durationMinutes:
+          type: number
+        gems:
+          type: integer
+        eligible:
+          type: boolean
+        reason:
+          type: string
+      required:
+        - title
+        - url
+        - views
+        - durationMinutes
+        - gems
+        - eligible
+
+    StatsSummary:
+      type: object
+      properties:
+        rosterCount:
+          type: integer
+        totalRosterGems:
+          type: integer
+        recentCalculations:
+          type: integer
+      required:
+        - rosterCount
+        - totalRosterGems
+        - recentCalculations
